@@ -47,6 +47,16 @@ describe("MailloopClient", () => {
       expect(typeof client.emails.list).toBe("function");
       expect(typeof client.emails.get).toBe("function");
       expect(typeof client.emails.waitFor).toBe("function");
+      expect(typeof client.emails.resend).toBe("function");
+    });
+
+    it("should expose destinations resource", () => {
+      const client = new MailloopClient({ apiKey: "ml_test_key" });
+      expect(client.destinations).toBeDefined();
+      expect(typeof client.destinations.list).toBe("function");
+      expect(typeof client.destinations.create).toBe("function");
+      expect(typeof client.destinations.delete).toBe("function");
+      expect(typeof client.destinations.resendConfirmation).toBe("function");
     });
   });
 });

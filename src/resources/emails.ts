@@ -12,6 +12,7 @@ import type {
   WaitForEmailParams,
   SendEmailParams,
   SendEmailResponse,
+  ResendEmailResponse,
 } from '../types.js';
 
 const DEFAULT_TIMEOUT = 30000;
@@ -123,6 +124,30 @@ export class Emails {
    */
   async send(params: SendEmailParams): Promise<SendEmailResponse> {
     return this.http.post<SendEmailResponse>('/emails/send', params);
+  }
+
+  /**
+   * Resend a captured email to a verified destination address, forwarding the
+   * original HTML so it renders identically in a real inbox (handy for checking
+   * dark mode on a real device). The destination must be confirmed first
+   * (see `client.destinations`). Counts against the monthly resend quota.
+   *
+   * @example
+   * ```typescript
+   * const { destinations } = await client.destinations.list();
+   * const dest = destinations.find(d => d.status === 'verified');
+   * await client.emails.resend('sandbox-id', 'email-id', dest.id);
+   * ```
+   */
+  async resend(
+    sandboxId: string,
+    emailId: string,
+    destinationId: string
+  ): Promise<ResendEmailResponse> {
+    return this.http.post<ResendEmailResponse>(
+      `/sandboxes/${encodeURIComponent(sandboxId)}/emails/${encodeURIComponent(emailId)}/resend`,
+      { destinationId }
+    );
   }
 
   async waitFor(sandboxId: string, params?: WaitForEmailParams): Promise<EmailDetail> {

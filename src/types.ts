@@ -238,6 +238,50 @@ export interface SendEmailResponse {
   sentAt: string;
 }
 
+// ============ Resend Destination Types ============
+
+export interface Destination {
+  id: string;
+  email: string;
+  label: string | null;
+  /** `pending` until the recipient confirms; only `verified` can receive resends. */
+  status: 'pending' | 'verified';
+  /** `member` = a team member's own email (always available, not removable). */
+  kind: 'member' | 'custom';
+  removable: boolean;
+  createdAt: string;
+  verifiedAt: string | null;
+}
+
+export interface ResendQuota {
+  /** Resends used in the current calendar month. */
+  used: number;
+  /** Monthly resend limit for the organization's plan. */
+  limit: number;
+  remaining: number;
+  /** ISO timestamp when the quota resets (start of next month, UTC). */
+  resetsAt: string;
+}
+
+export interface DestinationListResponse {
+  destinations: Destination[];
+  quota: ResendQuota;
+}
+
+export interface CreateDestinationParams {
+  /** Real email address to add. */
+  email: string;
+  /** Optional friendly label, e.g. "QA Gmail Android". */
+  label?: string;
+}
+
+export interface ResendEmailResponse {
+  id: string;
+  status: 'sent';
+  toEmail: string;
+  messageId: string | null;
+}
+
 // ============ Error Types ============
 
 export interface ApiError {

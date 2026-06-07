@@ -6,6 +6,7 @@
 import { HttpClient } from "./http.js";
 import { Emails } from "./resources/emails.js";
 import { Sandboxes } from "./resources/sandboxes.js";
+import { Destinations } from "./resources/destinations.js";
 import type { ClientOptions } from "./types.js";
 
 /**
@@ -38,6 +39,9 @@ export class MailloopClient {
   /** Email operations */
   readonly emails: Emails;
 
+  /** Resend destination address management */
+  readonly destinations: Destinations;
+
   constructor(options: ClientOptions) {
     if (!options.apiKey) {
       throw new Error("API key is required");
@@ -52,6 +56,7 @@ export class MailloopClient {
     // Initialize resources
     this.sandboxes = new Sandboxes(this.http);
     this.emails = new Emails(this.http);
+    this.destinations = new Destinations(this.http);
   }
 
   /**
