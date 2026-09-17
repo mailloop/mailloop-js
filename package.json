@@ -1,9 +1,10 @@
 {
   "name": "@mailloop/sdk",
-  "version": "0.2.1",
-  "description": "Official JavaScript/TypeScript SDK for the Mailloop email testing platform",
+  "version": "0.3.0",
+  "description": "Test transactional email in Node.js: catch what your app sends in an SMTP sandbox, wait for it in a test, assert on links and codes, and screenshot it in Gmail and Outlook. Official Mailloop SDK.",
   "author": "Mailloop <support@mailloop.io>",
   "license": "MIT",
+  "homepage": "https://mailloop.io/docs/sdk-reference",
   "repository": {
     "type": "git",
     "url": "https://github.com/mailloop/sdk-js.git"
@@ -11,7 +12,19 @@
   "keywords": [
     "mailloop",
     "email",
+    "email-testing",
     "testing",
+    "smtp",
+    "smtp-sandbox",
+    "sandbox",
+    "fake-smtp",
+    "transactional-email",
+    "e2e",
+    "playwright",
+    "vitest",
+    "email-screenshots",
+    "mailtrap-alternative",
+    "mcp",
     "sdk",
     "api"
   ],

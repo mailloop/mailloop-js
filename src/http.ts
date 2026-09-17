@@ -8,6 +8,7 @@ import {
   MailloopError,
   NotFoundError,
   PermissionError,
+  QuotaExceededError,
   RateLimitError,
   ValidationError,
 } from "./errors.js";
@@ -73,10 +74,26 @@ export class HttpClient {
 
       clearTimeout(timeoutId);
 
-      // Handle rate limiting
+      // Handle rate limiting. A used-up monthly quota also answers 429, and it
+      // must not read as "retry in a minute", so the body's code decides.
       if (response.status === 429) {
+        let code: string | undefined;
+        let message: string | undefined;
+        try {
+          const json = await response.clone().json();
+          if (typeof json?.error?.code === "string") code = json.error.code;
+          if (typeof json?.error?.message === "string") message = json.error.message;
+        } catch {
+          // No JSON body: an ordinary rate limit.
+        }
+        if (code === "QUOTA_EXCEEDED") {
+          throw new QuotaExceededError(message ?? "Monthly quota exceeded");
+        }
         const retryAfter = parseInt(response.headers.get("Retry-After") ?? "60", 10);
-        throw new RateLimitError("Rate limit exceeded", retryAfter);
+        // The API's own code rides along in `details`, so a caller can tell a
+        // per-minute limit from, say, CONCURRENCY_LIMIT (too many renders in
+        // flight), which clears in seconds.
+        throw new RateLimitError(message ?? "Rate limit exceeded", retryAfter, code ? { code } : undefined);
       }
 
       // Handle successful responses
@@ -196,6 +213,16 @@ export class HttpClient {
         };
       }
 
+      // A refusal that says when to come back (a busy renderer answers 503
+      // with Retry-After) keeps that number, in seconds, in `details`.
+      const retryAfterHeader = response.headers.get("Retry-After");
+      if (retryAfterHeader && errorBody.error && !Number.isNaN(parseInt(retryAfterHeader, 10))) {
+        errorBody.error.details = {
+          ...errorBody.error.details,
+          retryAfter: parseInt(retryAfterHeader, 10),
+        };
+      }
+
       throw this.createError(errorBody, effectiveStatus);
     } catch (error) {
       clearTimeout(timeoutId);
@@ -253,20 +280,25 @@ export class HttpClient {
         return new ValidationError(errorMessage, details);
       case "RATE_LIMIT_EXCEEDED":
         return new RateLimitError(errorMessage, 60, details);
+      case "QUOTA_EXCEEDED":
+        return new QuotaExceededError(errorMessage, details);
     }
 
-    // Fall back to HTTP status
+    // Fall back to HTTP status. The typed errors carry their own fixed `code`,
+    // so the API's more specific one (EMAIL_NOT_VERIFIED, UNKNOWN_CLIENT, ...)
+    // rides along in `details.code` instead of being lost.
+    const withCode = errorCode === "UNKNOWN" ? details : { ...details, code: errorCode };
     switch (status) {
       case 401:
-        return new AuthenticationError(errorMessage, details);
+        return new AuthenticationError(errorMessage, withCode);
       case 403:
-        return new PermissionError(errorMessage, details);
+        return new PermissionError(errorMessage, withCode);
       case 404:
-        return new NotFoundError(errorMessage, details);
+        return new NotFoundError(errorMessage, withCode);
       case 400:
-        return new ValidationError(errorMessage, details);
+        return new ValidationError(errorMessage, withCode);
       case 429:
-        return new RateLimitError(errorMessage, 60, details);
+        return new RateLimitError(errorMessage, 60, withCode);
       default:
         return new MailloopError(errorMessage, errorCode, status, details);
     }

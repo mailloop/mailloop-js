@@ -282,6 +282,113 @@ export interface ResendEmailResponse {
   messageId: string | null;
 }
 
+// ============ Email Screenshot Types (beta) ============
+
+export type ScreenshotTheme = 'light' | 'dark';
+
+/**
+ * One email client at one theme: what can be rendered, and the stored render
+ * when there is one.
+ */
+export interface ScreenshotVariant {
+  /** Client id to pass to `screenshots.create`, for example `gmail-web` */
+  client: string;
+  displayName: string;
+  theme: ScreenshotTheme;
+  device: 'phone' | 'desktop';
+  /**
+   * `A`, `B` or `B-`: how closely the render can follow the real client. Every
+   * render runs in one browser engine standing in for the client's own, so read
+   * this (and `engineMismatch`) before relying on the picture.
+   */
+  fidelityTier: string;
+  /** The engine the real client lays the message out in */
+  engine: string;
+  /** The engine this render was produced in */
+  engineRendered: string;
+  engineMismatch: boolean;
+  darkSupported: boolean;
+  /** False when your plan does not include this client */
+  available: boolean;
+  /** True when a live stored render exists */
+  rendered: boolean;
+  /**
+   * Signed link to the image. It works without an API key until
+   * `urlExpiresAt` (30 minutes), so treat it as a secret. Call
+   * `screenshots.list` again for a fresh link to the same stored render.
+   */
+  url: string | null;
+  urlExpiresAt: string | null;
+  /** Image size in raster pixels */
+  width: number | null;
+  height: number | null;
+  /** Size in CSS pixels, which is what the client lays the message out at */
+  cssWidth: number | null;
+  cssHeight: number | null;
+  renderedAt: string | null;
+  /** When the stored image is deleted (seven days after the render) */
+  expiresAt: string | null;
+}
+
+/** One email client of the catalogue returned by `screenshots.listClients` */
+export interface EmailClient {
+  /** Pass this as `client` to `screenshots.create` */
+  id: string;
+  displayName: string;
+  /** Other names `screenshots.create` accepts for this client */
+  aliases: string[];
+  device: 'phone' | 'desktop';
+  /** `A`, `B` or `B-`: how closely a render can follow the real client */
+  fidelityTier: string;
+  engine: string;
+  engineRendered: string;
+  engineMismatch: boolean;
+  /** The client's window, in CSS pixels */
+  windowWidth: number;
+  /** The column the client gives the message, in CSS pixels */
+  paneWidth: number;
+  /** Whether a dark render can be asked for */
+  darkSupported: boolean;
+  /** False when your plan does not include this client */
+  available: boolean;
+}
+
+export interface ScreenshotQuota {
+  /** Previews used this calendar month */
+  used: number;
+  /** Previews included in the plan per month */
+  limit: number;
+  /** False when the plan has previews switched off */
+  enabled: boolean;
+}
+
+export interface EmailScreenshots {
+  emailId: string;
+  plan: string;
+  quota: ScreenshotQuota;
+  /** Every client and theme you can ask for, light first then dark */
+  variants: ScreenshotVariant[];
+}
+
+export interface EmailClientListResponse {
+  plan: string;
+  quota: ScreenshotQuota;
+  clients: EmailClient[];
+}
+
+export interface CreateScreenshotParams {
+  /** Client id from `screenshots.list`, for example `gmail-web` */
+  client: string;
+  /** Defaults to `light`. Dark is refused for a client whose `darkSupported` is false. */
+  theme?: ScreenshotTheme;
+  /**
+   * Render again even though a stored render is still live. Spends a preview,
+   * so leave it off unless the stored image no longer loads.
+   */
+  force?: boolean;
+}
+
+
 // ============ Error Types ============
 
 export interface ApiError {

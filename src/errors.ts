@@ -38,6 +38,8 @@ export class MailloopError extends Error {
         return new NotFoundError(message, details);
       case "RATE_LIMIT_EXCEEDED":
         return new RateLimitError(message, 0, details);
+      case "QUOTA_EXCEEDED":
+        return new QuotaExceededError(message, details);
       case "VALIDATION_ERROR":
         return new ValidationError(message, details);
       default:
@@ -91,6 +93,18 @@ export class RateLimitError extends MailloopError {
     super(message, "RATE_LIMIT_EXCEEDED", 429, details);
     this.name = "RateLimitError";
     this.retryAfter = retryAfter;
+  }
+}
+
+/**
+ * Thrown when a monthly plan quota is used up (for example email screenshot
+ * previews). Unlike a RateLimitError, waiting a minute does not help: the quota
+ * resets with the billing month or with a plan upgrade.
+ */
+export class QuotaExceededError extends MailloopError {
+  constructor(message = "Monthly quota exceeded", details?: Record<string, unknown>) {
+    super(message, "QUOTA_EXCEEDED", 429, details);
+    this.name = "QuotaExceededError";
   }
 }
 
